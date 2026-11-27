@@ -9,6 +9,7 @@ import { PersonModel } from "./person";
 type CardProperties = {
     Id: string;
     Name: string;
+    LastDigits?: string;
     Image: Readable;
     ImageType: string;
     Limit: Decimal;
@@ -61,6 +62,7 @@ export class CardModel extends BaseModel {
             return CardModel.with({
                 Id: Card.ID as string,
                 Name: Card.Name as string,
+                LastDigits: Card.LastDigits as string,
                 Image: Card.Image as Readable,
                 ImageType: Card.ImageType as string,
                 Limit: this.retrieveDecimal(Card.Limit),
@@ -93,6 +95,14 @@ export class CardModel extends BaseModel {
         return this.props.Name;
 
     }
+
+
+    public get LastDigits() {
+
+        return this.props.LastDigits;
+
+    }
+
 
     public get Image() {
 
@@ -225,6 +235,7 @@ export class CardModel extends BaseModel {
         return this.cleanEntity({
             ID: this.props.Id,
             Name: this.props.Name,
+            LastDigits: this.props.LastDigits,
             Image: this.props.Image as Readable,
             ImageType: this.props.ImageType,
             Limit: this.props.Limit?.toNumber(),

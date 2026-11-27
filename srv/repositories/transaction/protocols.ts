@@ -2,6 +2,13 @@ import { TransactionModel } from "@/models/transaction";
 import { Transaction, Transactions } from "@models/apps/dflc/expensemanager/entities";
 import { BaseRepository } from "../base";
 
+export interface TransactionCategoryHistory {
+    ID: string;
+    Description: string;
+    Date: string;
+    CategoryId: string;
+}
+
 export interface TransactionRepository extends BaseRepository {
     findById(Id: Transaction['ID']): Promise<TransactionModel | null>;
     findByCategoryID(CategoryID: Transaction['Category_ID'], Limit?: number): Promise<TransactionModel[] | null>;
@@ -9,4 +16,5 @@ export interface TransactionRepository extends BaseRepository {
     retrieveTotalAmountByInvoiceIds(InvoiceIds: Transaction['Invoice_ID'][], additionalFilters?: {}): Promise<TransactionModel | null>;
     retrieveTotalsGroupedByCategory(invoiceIds: string[]): Promise<TransactionModel[] | null>;
     createEntry(data: Transaction | Transactions): Promise<TransactionModel[] | null>;
+    findCategoryHistoryByPersonId(PersonId: string): Promise<TransactionCategoryHistory[]>;
 }

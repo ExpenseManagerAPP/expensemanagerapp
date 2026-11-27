@@ -253,7 +253,8 @@ export class BackupServiceImplementation extends BaseServiceImplementation<Backu
                 if (personCards.length) {
 
                     const cardSheet = workbook.addWorksheet('Cards');
-                    cardSheet.columns = Object.keys(personCards[0].toEntityObject()).map(k => ({ header: k, key: k })) as any;
+                    const aCardKeys = [...new Set(personCards.flatMap(c => Object.keys(c.toEntityObject())))];
+                    cardSheet.columns = aCardKeys.map(k => ({ header: k, key: k })) as any;
                     cardSheet.addRows(personCards.map(c => c.toEntityObject()));
 
                     const allInvoices = personCards.flatMap(c => invoicesByCard[c.Id] || []);
@@ -785,11 +786,21 @@ export class BackupServiceImplementation extends BaseServiceImplementation<Backu
     }
 
 
+    private lastDigits(value: unknown) {
+
+        const oDigits = this.get(value);
+
+        return typeof oDigits === 'number' ? String(oDigits).padStart(4, '0') : oDigits;
+
+    }
+
+
     private buildCards(row: any, binaryFiles: Record<string, any>): Card {
 
         const result: Card = {
             ID: row.ID,
             Name: this.get(row.Name, row.NomeCartao),
+            LastDigits: this.lastDigits(row.LastDigits),
             ImageType: this.get(row.ImageType, row.TipoImagem),
             Limit: this.get(row.Limit, row.Limite),
             Currency: this.relation(row.Currency, { code: row.Moeda_code }),

@@ -20,6 +20,7 @@ const EMAIL_LOGO_SIZE = 96;
 const EMAIL_PHOTO_SIZE = 176;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 import { ServiceLocator } from "@/infrastructure/ServiceLocator";
+import { checkCardExpensePermission } from "@/infrastructure/CardExpensePermission";
 import { InvoiceRepository } from "@/repositories/invoice";
 import { CardModel } from "@/models/card";
 import { CardRepository } from "@/repositories/card";
@@ -330,7 +331,7 @@ export class PersonServiceImplementation extends BaseServiceImplementation<Perso
             this.ensureCardExists(card);
             this.ensureCategoryExists(category);
 
-            await this.validateAddCardExpensePermissions(input.CardId, request.user);
+            await checkCardExpensePermission(input.CardId, request.user);
 
             const normalizedValue = await this.convertCurrencyIfNeeded(
                 input.Currency,
@@ -1867,52 +1868,6 @@ export class PersonServiceImplementation extends BaseServiceImplementation<Perso
 
         if (!category) {
             throw new Error('error.invalidCategory');
-        }
-
-    }
-
-
-    private async validateAddCardExpensePermissions(
-        cardId: string,
-        user: User
-    ): Promise<void> {
-
-        const invoiceService =
-            ServiceRegistry.get('Invoices') as InvoiceServiceImplementation;
-
-        const transactionService =
-            ServiceRegistry.get('Transactions') as TransactionServiceImplementation;
-
-        if (!invoiceService || !transactionService) {
-            throw new Error('error.unknownError');
-        }
-
-        const fakeInvoiceId = this.generateUUID();
-
-        const checkInvoice = await invoiceService.beforeUpdate(
-            {
-                ID: fakeInvoiceId,
-                Card_ID: cardId,
-                Card: { ID: cardId }
-            },
-            user
-        );
-
-        if (checkInvoice.isLeft()) {
-            throw new Error(checkInvoice.value.message);
-        }
-
-        const checkTransaction = await transactionService.beforeCreate(
-            {
-                ID: this.generateUUID(),
-                Invoice_ID: fakeInvoiceId,
-                Invoice: { ID: fakeInvoiceId }
-            },
-            user
-        );
-
-        if (checkTransaction.isLeft()) {
-            throw new Error(checkTransaction.value.message);
         }
 
     }
@@ -4575,31 +4530,16 @@ export class PersonServiceImplementation extends BaseServiceImplementation<Perso
 
         try {
 
-            let oInvoices = await this.InvoiceRepository.findByCardID(
-                Invoice.Card_ID || Invoice.Card?.ID,
-                {
-                    Year: Invoice?.Year,
-                    Month: Invoice?.Month
-                }
-            ) as unknown as InvoiceModel[];
+            const oInvoice = await this.InvoiceRepository.findOrCreateByCardPeriod(
+                Invoice.Card_ID || Invoice.Card?.ID as string,
+                Invoice.Year as number,
+                Invoice.Month as number,
+                Invoice.Currency,
+                Invoice.TotalAmount as number,
+                this.invoiceDescription(Invoice)
+            );
 
-            if (!oInvoices) {
-
-                if (!Invoice.Description && Invoice.Month) {
-
-                    Invoice.Description = this.getMessage(`month.${Invoice.Month}`, ServiceLocator.getRequest());
-
-                }
-
-                if (!Invoice.ID) {
-                    Invoice.ID = this.generateUUID();
-                }
-
-                oInvoices = await this.InvoiceRepository.createEntry(Invoice) as InvoiceModel[];
-
-            }
-
-            return right(oInvoices?.[0]);
+            return right(oInvoice as InvoiceModel);
 
         } catch (error) {
 
@@ -4607,6 +4547,15 @@ export class PersonServiceImplementation extends BaseServiceImplementation<Perso
             return left(new AbstractError(oErrorInstance.message, 403, oErrorInstance.stack as string));
 
         }
+
+    }
+
+
+    private invoiceDescription(Invoice: Invoice): string {
+
+        if (Invoice.Description) return Invoice.Description;
+
+        return Invoice.Month ? this.getMessage(`month.${Invoice.Month}`, ServiceLocator.getRequest()) : '';
 
     }
 

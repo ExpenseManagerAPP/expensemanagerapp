@@ -1,4 +1,5 @@
 using {apps.dflc.expensemanager.entities as entities} from '../../db/entities';
+using {apps.dflc.expensemanager.types as types} from '../../db/types/statement-import';
 
 @path    : '/service/ExpenseManager'
 
@@ -41,6 +42,16 @@ service ExpenseManager {
                             TransactionDate: Date,
                             Installments: Integer,
                             FixedExpense: Boolean)           returns entities.ActionResult;
+
+    action   PreviewCardStatement(PersonId: UUID,
+                                  FileName: String(255),
+                                  Content: LargeString,
+                                  Password: String(128))           returns types.StatementPreview;
+
+    action   ImportCardExpenses(PersonId: UUID,
+                                InvoiceYear: Integer,
+                                InvoiceMonth: Integer,
+                                Items: many types.ImportExpenseItem) returns types.ImportExpensesResult;
 
     action   ExportBackup()                                  returns entities.ActionResult;
 

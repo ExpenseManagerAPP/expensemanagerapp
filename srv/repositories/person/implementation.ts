@@ -210,6 +210,22 @@ export class PersonRepositoryImplementation extends BaseRepositoryImplementation
     }
 
 
+    /** Pessoa com alterações pendentes em rascunho (draft) — ainda não salva nem descartada. */
+    public async hasDraftRow(Id: Person["ID"]): Promise<boolean> {
+
+        const draftsEntity = (this.getEntity(true) as any)?.drafts as entity | undefined;
+
+        if (!draftsEntity) {
+            return false;
+        }
+
+        const rows = await cds.run(SELECT.from(draftsEntity).where({ ID: Id }));
+
+        return (rows?.length ?? 0) > 0;
+
+    }
+
+
     protected getEntity(ignoreDraft?: boolean): entity {
 
         return ServiceLocator.getEntity('Persons', ignoreDraft);

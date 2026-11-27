@@ -8,4 +8,5 @@ export interface PersonRepository extends BaseRepository {
     findByUser(createdBy: Person['createdBy']): Promise<PersonModel[] | null>;
     findAll(genericFilters?: {}): Promise<PersonModel[] | null>;
     createEntry(data: Person | Persons): Promise<PersonModel[] | null>;
+    hasDraftRow(Id: Person['ID']): Promise<boolean>;
 }

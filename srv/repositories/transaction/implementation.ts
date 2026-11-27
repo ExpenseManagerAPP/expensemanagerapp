@@ -2,7 +2,7 @@ import cds, { entity } from "@sap/cds";
 
 import { TransactionModel } from "@/models/transaction";
 import { Transaction, Transactions } from "@models/apps/dflc/expensemanager/entities";
-import { TransactionRepository } from "./protocols";
+import { TransactionCategoryHistory, TransactionRepository } from "./protocols";
 import { CurrencyModel } from "@/models/currency";
 import Decimal from "decimal.js";
 import { BaseRepositoryImplementation } from "../base/implementation";
@@ -228,6 +228,43 @@ export class TransactionRepositoryImplementation extends BaseRepositoryImplement
         await cds.run(oSql);
 
         return this.mapTransactionResult(Array.isArray(data) ? data : [data], true);
+
+    }
+
+
+    /** Lançamentos da pessoa com categoria, da mais recente para a mais antiga (rascunho + ativo). */
+    public async findCategoryHistoryByPersonId(PersonId: string): Promise<TransactionCategoryHistory[]> {
+
+        const oEntity = this.getEntity();
+        const aRows = await cds.run(this.categoryHistorySql(oEntity, PersonId)) as TransactionCategoryHistory[];
+
+        if (!(oEntity as any)?.isDraft) {
+
+            return aRows;
+
+        }
+
+        const oExclusion = this.excludeFoundFilter(aRows);
+        const oDraftSql = this.categoryHistorySql(this.getEntity(true), PersonId);
+
+        if (oExclusion) {
+            oDraftSql.where(oExclusion);
+        }
+
+        const aDraftRows = await cds.run(oDraftSql) as TransactionCategoryHistory[] || [];
+
+        return this.mergeUnique(aRows, aDraftRows);
+
+    }
+
+
+    private categoryHistorySql(Entity: entity, PersonId: string): cds.ql.SELECT<unknown, unknown> {
+
+        return SELECT.from(Entity)
+            .columns('ID', 'Description', 'Date', 'Category_ID as CategoryId')
+            .where`Invoice.Card.Person.ID = ${PersonId} and Category_ID is not null`
+            .orderBy('Date desc')
+            .limit(5000);
 
     }
 

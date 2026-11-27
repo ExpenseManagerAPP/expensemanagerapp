@@ -262,6 +262,33 @@ export class InvoiceRepositoryImplementation extends BaseRepositoryImplementatio
     }
 
 
+    /** Fatura do cartão no mês/ano (rascunho ou ativa); se não existir, cria com o valor e a moeda informados. */
+    public async findOrCreateByCardPeriod(CardId: Invoice["Card_ID"], Year: number, Month: number, Currency: Invoice["Currency"], TotalAmount: number, Description: string): Promise<InvoiceModel | undefined> {
+
+        const oInvoices = await this.findByCardID(CardId, { Year, Month });
+
+        if (oInvoices) {
+
+            return oInvoices[0];
+
+        }
+
+        const oCreated = await this.createEntry({
+            ID: cds.utils.uuid(),
+            Year,
+            Month,
+            Description,
+            TotalAmount,
+            Currency,
+            Card_ID: CardId,
+            Card: { ID: CardId }
+        } as Invoice);
+
+        return oCreated?.[0];
+
+    }
+
+
     private getReportBaseSql(ignoreDraft?: boolean): cds.ql.SELECT<unknown, unknown> {
 
         const oInvoiceEntity = this.getEntity(ignoreDraft || false);

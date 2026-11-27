@@ -90,6 +90,7 @@ entity Entities : cuid, managed {
 entity Cards : cuid, managed {
 
     Name                            : String(50)             @mandatory;
+    LastDigits                      : String(4);
 
     @Core.MediaType               : ImageType
     @UI                           : {IsImage: true}

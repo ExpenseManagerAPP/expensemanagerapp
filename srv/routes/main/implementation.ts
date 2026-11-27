@@ -13,6 +13,7 @@ import { oLiabilityTransactionRouteFactory } from "@/factories/routes/liability-
 import { oCardRouteFactory } from "@/factories/routes/card";
 import { oPersonRouteFactory } from "@/factories/routes/person";
 import { oBackupRouteFactory } from "@/factories/routes/backup";
+import { oStatementImportRouteFactory } from "@/factories/routes/statement-import";
 
 export class MainRouteImplementation extends BaseRouteImplementation<any> implements MainRoute {
 
@@ -50,6 +51,8 @@ export class MainRouteImplementation extends BaseRouteImplementation<any> implem
         oLiabilityTransactionRouteFactory.main(Service);
 
         oBackupRouteFactory.main(Service);
+
+        oStatementImportRouteFactory.main(Service);
 
     }
 

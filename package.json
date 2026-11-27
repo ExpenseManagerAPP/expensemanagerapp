@@ -20,7 +20,9 @@
     "handlebars": "^4.7.10",
     "module-alias": "^2.3.4",
     "nodemailer": "^10.1.1",
+    "officecrypto-tool": "0.0.19",
     "passport": "^0.7.0",
+    "pdfjs-dist": "4.10.38",
     "pdfkit": "^0.18.0",
     "sharp": "^0.35.5",
     "tsx": "^4.21.0"
@@ -52,12 +54,17 @@
     "generate-entry-point": "dev-cap-tools gen-entrypoint",
     "cds-watch": "cds watch --open",
     "watch-ExpenseManager": "cds watch --open ExpenseManager/webapp/index.html?sap-ui-xx-viewCache=false",
-    "clean": "rimraf gen dist mta_archives MakeFile*",
+    "clean": "rimraf --glob gen dist mta_archives Makefile*",
     "build": "mbt build --mtar ExpenseManagerApp",
     "bd": "npm-run-all clean build"
   },
   "private": true,
   "cds": {
+    "server": {
+      "body_parser": {
+        "limit": "15mb"
+      }
+    },
     "fiori": {
       "move_media_data_in_db": true
     },

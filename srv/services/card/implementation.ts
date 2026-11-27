@@ -339,6 +339,16 @@ export class CardServiceImplementation extends BaseServiceImplementation<Card> i
             }
         }
 
+        if (Card?.LastDigits && !/^\d{4}$/.test(Card.LastDigits)) {
+
+            const oStack = new Error().stack as string;
+
+            const message = this.getMessage('error.invalidCardLastDigits', ServiceLocator.getRequest(), undefined, { card: Card?.Name || '' });
+
+            return left(new PermissionDenied(message, 403, oStack));
+
+        }
+
         if (Card?.Limit) {
 
             if (Card.Limit < 0) {
