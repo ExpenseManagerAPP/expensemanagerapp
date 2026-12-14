@@ -177,6 +177,10 @@ export class ShareServiceImplementation extends BaseServiceImplementation<Share>
             return right(true);
         }
 
+        if (await this.isUnchangedRecipient(Share)) {
+            return right(true);
+        }
+
         const user = await UserRepository.findByEmail(Share.User);
 
         if (!user) {
@@ -190,6 +194,25 @@ export class ShareServiceImplementation extends BaseServiceImplementation<Share>
         Share.User = user.Email;
 
         return right(true);
+
+    }
+
+
+    /**
+     * O salvamento do draft da pessoa revalida todos os filhos; um destinatário
+     * já gravado não deve ser revalidado, senão um e-mail não cadastrado (ex.: vindo de backup) bloqueia qualquer alteração.
+     */
+    private async isUnchangedRecipient(Share: Share): Promise<boolean> {
+
+        if (!Share?.ID) {
+            return false;
+        }
+
+        const stored = await this.Repository.findById(Share.ID as string);
+
+        const storedUser = stored?.User?.trim().toLowerCase();
+
+        return !!storedUser && storedUser === Share.User?.trim().toLowerCase();
 
     }
 
